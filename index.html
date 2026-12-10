@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html> 
+<head>
+  <meta charset="utf-8">  
+  <meta name="viewport" content="width=device-width">  
+  <title>Emin misin?</title>
+</head> 
+<body>
+  <h1>Emin misin?</h1>  
+  <button onclick="kamerayiAc()">Kamerayı aç</button>
+  <br>
+  <video id="kamera" autoplay playsinline muted width="300"></video>
+  <video id="kamera" autoplay playsinline muted width="300"></video>  
+  <p id="durum">Kamera kapalı</p>
+
+  <script>    
+    async function kamerayiAc() {      
+    try {
+        const goruntu = await navigator.mediaDevices.getUserMedia(       
+          { video: { facingMode: "environment" } });
+        document.getElementById("kamera").srcObject = goruntu;        
+        document.getElementById("durum").textContent = "Kamera açıldı";
+      } catch (hata) {        
+        document.getElementById("durum").textContent = "Kamera açılamadı: " + hata.name;
+      }
+    }
+  </script>
+</body>
+</html>
