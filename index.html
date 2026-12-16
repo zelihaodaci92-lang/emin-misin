@@ -8,8 +8,8 @@
 
 </head> 
 <body>
-  <h1>Emin misin?</h1>  
-  <button onclick="kamerayiAc()">Kamerayı aç</button>
+  <h1>Emin misin?</h1>   
+  <button onclick="kamerayiAc()">Kamerayı aç</button>  <button onclick="kameraDegistir()">Kamera değiştir</button>
   <br>
   <video id="kamera" autoplay playsinline muted width="300"></video>
   <video id="kamera" autoplay playsinline muted width="300"></video>  
@@ -19,6 +19,19 @@
   const okuyucu = new BarcodeDetectionAPI.BarcodeDetector({ formats: ["qr_code"] }); let mesgul = false; 
 
     async function kamerayiAc() { 
+        let kameraNo = 0;
+        async function kameraDegistir() {
+        const liste = await navigator.mediaDevices.enumerateDevices();
+        const kameralar = liste.filter(function (d) { return d.kind === "videoinput"; });
+        kameraNo = (kameraNo + 1) % kameralar.length;
+        const kamera = document.getElementById("kamera");
+        if (kamera.srcObject) {
+       kamera.srcObject.getTracks().forEach(function (t) { t.stop(); });
+  }
+  kamera.srcObject = await navigator.mediaDevices.getUserMedia(
+    { video: { deviceId: { exact: kameralar[kameraNo].deviceId }, width: { ideal: 1280 } } });
+}
+
         try { 
           const goruntu = await navigator.mediaDevices.getUserMedia( 
               { video: { facingMode: "environment", width: { ideal: 1920 } } }); 
