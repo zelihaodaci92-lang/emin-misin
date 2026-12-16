@@ -46,12 +46,16 @@
       const kamera = document.getElementById("kamera");
       if (mesgul || kamera.readyState < 2) return;
       mesgul = true;
-      const kodlar = await okuyucu.detect(kamera);
-      let yazi = "";
-      for (const kod of kodlar) {
-        yazi = yazi + kod.rawValue + " ";
+      try {
+        const kodlar = await okuyucu.detect(kamera);
+        let yazi = "";
+        for (const kod of kodlar) {
+          yazi = yazi + kod.rawValue + " ";
+        }
+        document.getElementById("durum").textContent = kodlar.length + " kart görüyorum: " + yazi;
+      } catch (hata) {
+        document.getElementById("durum").textContent = "Okuma hatası: " + hata.name + " " + hata.message;
       }
-      document.getElementById("durum").textContent = kodlar.length + " kart görüyorum: " + yazi;
       mesgul = false;
     }
   </script>
