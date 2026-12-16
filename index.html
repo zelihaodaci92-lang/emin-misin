@@ -50,7 +50,9 @@
         const kodlar = await okuyucu.detect(kamera);
         let yazi = "";
         for (const kod of kodlar) {
-          yazi = yazi + kod.rawValue + " ";
+          const k = kod.cornerPoints;
+          const aci = Math.round(Math.atan2(k[1].y - k[0].y, k[1].x - k[0].x) * 180 / Math.PI);
+          yazi = yazi + kod.rawValue + " açı: " + aci + " ";
         }
         document.getElementById("durum").textContent = kodlar.length + " kart görüyorum: " + yazi;
       } catch (hata) {
