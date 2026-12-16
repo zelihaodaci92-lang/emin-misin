@@ -13,10 +13,12 @@
   <br>
   <video id="kamera" autoplay playsinline muted width="300"></video>
   <p id="durum">Kamera kapalı</p>
+  <div id="liste"></div>
 
   <script>
     const okuyucu = new BarcodeDetectionAPI.BarcodeDetector({ formats: ["qr_code"] });
     let mesgul = false;
+    let cevaplar = {};
     let kameraNo = 0;
 
     async function kamerayiAc() {
@@ -48,12 +50,15 @@
       mesgul = true;
       try {
         const kodlar = await okuyucu.detect(kamera);
-        let yazi = "";
         for (const kod of kodlar) {
+          const numara = parseInt(kod.rawValue);
+          const emin = kod.rawValue.endsWith("E");
           const harf = yukaridakiHarf(kod.cornerPoints);
-          yazi = yazi + kod.rawValue + " → " + harf + " ";
+          if (numara > 0) {
+            cevaplar[numara] = { harf: harf, emin: emin };
+          }
         }
-        document.getElementById("durum").textContent = kodlar.length + " kart görüyorum: " + yazi;
+        goster();
       } catch (hata) {
         document.getElementById("durum").textContent = "Okuma hatası: " + hata.name + " " + hata.message;
       }
@@ -67,6 +72,17 @@
       if (aci > 45 && aci <= 135) return "D";
       if (aci > -135 && aci <= -45) return "B";
       return "C";
+    }
+
+    function goster() {
+      let liste = "";
+      const numaralar = Object.keys(cevaplar).map(Number).sort(function (a, b) { return a - b; });
+      for (const n of numaralar) {
+        const c = cevaplar[n];
+        liste = liste + "<p>Öğrenci " + n + ": " + c.harf + (c.emin ? " · emin" : " · emin değil") + "</p>";
+      }
+      document.getElementById("durum").textContent = numaralar.length + " kart okundu";
+      document.getElementById("liste").innerHTML = liste;
     }
   </script>
 </body>
