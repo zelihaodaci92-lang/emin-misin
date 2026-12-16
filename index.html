@@ -4,6 +4,8 @@
   <meta charset="utf-8">  
   <meta name="viewport" content="width=device-width">  
   <title>Emin misin?</title>
+  <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.2/dist/iife/ponyfill.js"></script>   
+
 </head> 
 <body>
   <h1>Emin misin?</h1>  
@@ -13,17 +15,35 @@
   <video id="kamera" autoplay playsinline muted width="300"></video>  
   <p id="durum">Kamera kapalı</p>
 
-  <script>    
-    async function kamerayiAc() {      
-    try {
-        const goruntu = await navigator.mediaDevices.getUserMedia(       
-          { video: { facingMode: "environment" } });
-        document.getElementById("kamera").srcObject = goruntu;        
-        document.getElementById("durum").textContent = "Kamera açıldı";
-      } catch (hata) {        
-        document.getElementById("durum").textContent = "Kamera açılamadı: " + hata.name;
-      }
+  <script> 
+  const okuyucu = new BarcodeDetectionAPI.BarcodeDetector({ formats: ["qr_code"] }); let mesgul = false; 
+
+    async function kamerayiAc() { 
+        try { 
+          const goruntu = await navigator.mediaDevices.getUserMedia( 
+              { video: { facingMode: "environment", width: { ideal: 1920 } } }); 
+          document.getElementById("kamera").srcObject = goruntu; 
+             setInterval(tara, 300); 
+        } catch (hata) { 
+          document.getElementById("durum").textContent = "Kamera açılamadı: " + hata.name; 
+        } 
+    }  
+    
+
+    async function tara() { 
+      const kamera = document.getElementById("kamera"); 
+      if (mesgul || kamera.readyState < 2) return; 
+      mesgul = true; 
+      const kodlar = await okuyucu.detect(kamera); 
+      let yazi = ""; 
+      for (const kod of kodlar) { 
+        yazi = yazi + kod.rawValue + " "; 
+      } 
+      document.getElementById("durum").textContent = kodlar.length + " kart görüyorum: " + yazi; 
+      mesgul = false; 
     }
   </script>
 </body>
 </html>
+
+
