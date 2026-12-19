@@ -23,22 +23,28 @@
   <video id="kamera" autoplay playsinline muted width="300"></video>
   <p id="durum">Kamera kapalı</p>
   <div id="liste"></div>
+  <button onclick="kaydet()">Excel'e kaydet</button>
+  <button onclick="sifirla()">Bu soruyu sıfırla</button>
 
   <script>
     const okuyucu = new BarcodeDetectionAPI.BarcodeDetector({ formats: ["qr_code"] });
     let mesgul = false;
     let cevaplar = {};
-    let tumSonuclar = {};
+    let tumSonuclar = JSON.parse(localStorage.getItem("eminMisin") || "{}");
+    let taraniyor = false;
     for (let i = 0; i < SORULAR.length; i++) {
       document.getElementById("soruSec").innerHTML += "<option value='" + i + "'>Soru " + (i + 1) + "</option>";
     }
+    soruDegisti();
     let kameraNo = 0;
 
     async function kamerayiAc() {
+      if (taraniyor) return;
       try {
         const goruntu = await navigator.mediaDevices.getUserMedia(
           { video: { facingMode: "environment", width: { ideal: 1920 } } });
         document.getElementById("kamera").srcObject = goruntu;
+        taraniyor = true;
         setInterval(tara, 300);
       } catch (hata) {
         document.getElementById("durum").textContent = "Kamera açılamadı: " + hata.name;
@@ -110,6 +116,7 @@
         " · sarı " + sayi.sari + " · gri " + sayi.gri + " · kırmızı " + sayi.kirmizi + " (doğru cevap: " + dogruHarf + ")";
       document.getElementById("liste").innerHTML = liste;
       tumSonuclar[soruNo()] = cevaplar;
+      localStorage.setItem("eminMisin", JSON.stringify(tumSonuclar));
     }
 
     function soruNo() {
@@ -119,6 +126,29 @@
     function soruDegisti() {
       cevaplar = tumSonuclar[soruNo()] || {};
       goster();
+    }
+
+    function sifirla() {
+      cevaplar = {};
+      goster();
+    }
+
+    function kaydet() {
+      const durumAdi = { yesil: "dogru-emin", sari: "dogru-emin degil", gri: "yanlis-emin degil", kirmizi: "yanlis-emin" };
+      let csv = "soru;ogrenci;cevap;emin;dogru_cevap;durum\n";
+      for (const s in tumSonuclar) {
+        const dogruHarf = SORULAR[s].dogru;
+        for (const n in tumSonuclar[s]) {
+          const c = tumSonuclar[s][n];
+          csv = csv + (Number(s) + 1) + ";" + n + ";" + c.harf + ";" + (c.emin ? "evet" : "hayir") + ";" +
+            dogruHarf + ";" + durumAdi[renk(c, dogruHarf)] + "\n";
+        }
+      }
+      const dosya = new Blob(["\ufeff" + csv], { type: "text/csv" });
+      const baglanti = document.createElement("a");
+      baglanti.href = URL.createObjectURL(dosya);
+      baglanti.download = "emin_misin_sonuclar.csv";
+      baglanti.click();
     }
   </script>
 </body>
