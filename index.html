@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width">
   <title>Emin misin?</title>
   <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.2/dist/iife/ponyfill.js"></script>
+  <script src="sorular.js"></script>
 </head>
 <body>
   <h1>Emin misin?</h1>
+  <select id="soruSec" onchange="soruDegisti()"></select>
   <button onclick="kamerayiAc()">Kamerayı aç</button>
   <button onclick="kameraDegistir()">Kamera değiştir</button>
   <br>
@@ -19,6 +21,10 @@
     const okuyucu = new BarcodeDetectionAPI.BarcodeDetector({ formats: ["qr_code"] });
     let mesgul = false;
     let cevaplar = {};
+    let tumSonuclar = {};
+    for (let i = 0; i < SORULAR.length; i++) {
+      document.getElementById("soruSec").innerHTML += "<option value='" + i + "'>Soru " + (i + 1) + "</option>";
+    }
     let kameraNo = 0;
 
     async function kamerayiAc() {
@@ -81,8 +87,18 @@
         const c = cevaplar[n];
         liste = liste + "<p>Öğrenci " + n + ": " + c.harf + (c.emin ? " · emin" : " · emin değil") + "</p>";
       }
-      document.getElementById("durum").textContent = numaralar.length + " kart okundu";
+      document.getElementById("durum").textContent = numaralar.length + " kart okundu · doğru cevap: " + SORULAR[soruNo()].dogru;
       document.getElementById("liste").innerHTML = liste;
+      tumSonuclar[soruNo()] = cevaplar;
+    }
+
+    function soruNo() {
+      return parseInt(document.getElementById("soruSec").value);
+    }
+
+    function soruDegisti() {
+      cevaplar = tumSonuclar[soruNo()] || {};
+      goster();
     }
   </script>
 </body>
