@@ -6,6 +6,13 @@
   <title>Emin misin?</title>
   <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.2.2/dist/iife/ponyfill.js"></script>
   <script src="sorular.js"></script>
+  <style>
+    .ogrenci { padding: 6px 10px; margin: 4px 0; border-radius: 6px; }
+    .yesil { background: #c8f0c8; }
+    .sari { background: #fff0a0; }
+    .gri { background: #dddddd; }
+    .kirmizi { background: #f8b4b4; }
+  </style>
 </head>
 <body>
   <h1>Emin misin?</h1>
@@ -80,14 +87,27 @@
       return "C";
     }
 
+    function renk(cevap, dogruHarf) {
+      const dogru = (cevap.harf === dogruHarf);
+      if (dogru && cevap.emin) return "yesil";
+      if (dogru && !cevap.emin) return "sari";
+      if (!dogru && !cevap.emin) return "gri";
+      return "kirmizi";
+    }
+
     function goster() {
+      const dogruHarf = SORULAR[soruNo()].dogru;
+      const sayi = { yesil: 0, sari: 0, gri: 0, kirmizi: 0 };
       let liste = "";
       const numaralar = Object.keys(cevaplar).map(Number).sort(function (a, b) { return a - b; });
       for (const n of numaralar) {
         const c = cevaplar[n];
-        liste = liste + "<p>Öğrenci " + n + ": " + c.harf + (c.emin ? " · emin" : " · emin değil") + "</p>";
+        const r = renk(c, dogruHarf);
+        sayi[r] = sayi[r] + 1;
+        liste = liste + "<div class='ogrenci " + r + "'>Öğrenci " + n + ": " + c.harf + (c.emin ? " · emin" : " · emin değil") + "</div>";
       }
-      document.getElementById("durum").textContent = numaralar.length + " kart okundu · doğru cevap: " + SORULAR[soruNo()].dogru;
+      document.getElementById("durum").textContent = numaralar.length + " kart okundu — yeşil " + sayi.yesil +
+        " · sarı " + sayi.sari + " · gri " + sayi.gri + " · kırmızı " + sayi.kirmizi + " (doğru cevap: " + dogruHarf + ")";
       document.getElementById("liste").innerHTML = liste;
       tumSonuclar[soruNo()] = cevaplar;
     }
