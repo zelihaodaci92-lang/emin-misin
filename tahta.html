@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Emin misin? - Tahta</title>
+  <script src="sorular.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #1f4d3a; color: white; padding: 30px 50px; }
+    #no { font-size: 26px; color: #b9e4c9; }
+    #soru { font-size: 46px; font-weight: bold; margin: 20px 0 30px; }
+    .sik { font-size: 40px; margin: 16px 0; }
+    button { font-size: 26px; padding: 10px 24px; margin-top: 30px; }
+  </style>
+</head>
+<body>
+  <div id="no"></div>
+  <div id="soru"></div>
+  <div id="siklar"></div>
+  <button onclick="git(-1)">◀ Önceki</button>
+  <button onclick="git(1)">Sonraki ▶</button>
+
+  <script>
+    let sira = 0;
+
+    function goster() {
+      const s = SORULAR[sira];
+      document.getElementById("no").textContent = "Soru " + (sira + 1) + " / " + SORULAR.length;
+      document.getElementById("soru").textContent = s.soru;
+      document.getElementById("siklar").innerHTML =
+        "<div class='sik'>A) " + s.A + "</div>" +
+        "<div class='sik'>B) " + s.B + "</div>" +
+        "<div class='sik'>C) " + s.C + "</div>" +
+        "<div class='sik'>D) " + s.D + "</div>";
+    }
+
+    function git(adim) {
+      sira = sira + adim;
+      if (sira < 0) sira = 0;
+      if (sira > SORULAR.length - 1) sira = SORULAR.length - 1;
+      goster();
+    }
+
+    goster();
+  </script>
+</body>
+</html>
