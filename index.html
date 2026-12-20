@@ -12,13 +12,27 @@
     .sari { background: #fff0a0; }
     .gri { background: #dddddd; }
     .kirmizi { background: #f8b4b4; }
+    .okunmadi { background: #ffffff; border: 1px dashed #aaa; color: #777; }
   </style>
 </head>
 <body>
   <h1>Emin misin?</h1>
+  <select id="sinifSec" onchange="defteriAc()">
+    <option value="">Sınıf seç</option>
+    <option>5A</option>
+    <option>5B</option>
+  </select>
+  <select id="testSec" onchange="defteriAc()">
+    <option>Deneme</option>
+    <option>Ön test</option>
+    <option>Son test</option>
+    <option>Kart uygulaması</option>
+  </select>
   <select id="soruSec" onchange="soruDegisti()"></select>
   <button onclick="kamerayiAc()">Kamerayı aç</button>
   <button onclick="kameraDegistir()">Kamera değiştir</button>
+  <button onclick="okumayaBasla()">Okumaya başla</button>
+  <button onclick="okumayiDurdur()">Dur</button>
   <br>
   <video id="kamera" autoplay playsinline muted width="300"></video>
   <p id="durum">Kamera kapalı</p>
@@ -27,15 +41,18 @@
   <button onclick="sifirla()">Bu soruyu sıfırla</button>
 
   <script>
+    const OGRENCI_SAYISI = 21;
     const okuyucu = new BarcodeDetectionAPI.BarcodeDetector({ formats: ["qr_code"] });
     let mesgul = false;
     let cevaplar = {};
-    let tumSonuclar = JSON.parse(localStorage.getItem("eminMisin") || "{}");
+    let tumSonuclar = {};
+    let okuyor = false;
     let taraniyor = false;
     for (let i = 0; i < SORULAR.length; i++) {
       document.getElementById("soruSec").innerHTML += "<option value='" + i + "'>Soru " + (i + 1) + "</option>";
     }
-    soruDegisti();
+    defteriAc();
+    window.addEventListener("pageshow",defteriAc);
     let kameraNo = 0;
 
     async function kamerayiAc() {
@@ -52,20 +69,26 @@
     }
 
     async function kameraDegistir() {
-      const liste = await navigator.mediaDevices.enumerateDevices();
-      const kameralar = liste.filter(function (d) { return d.kind === "videoinput"; });
-      kameraNo = (kameraNo + 1) % kameralar.length;
-      const kamera = document.getElementById("kamera");
-      if (kamera.srcObject) {
-        kamera.srcObject.getTracks().forEach(function (t) { t.stop(); });
+      if (!taraniyor) return;
+      okumayiDurdur();
+      try {
+        const liste = await navigator.mediaDevices.enumerateDevices();
+        const kameralar = liste.filter(function (d) { return d.kind === "videoinput"; });
+        kameraNo = (kameraNo + 1) % kameralar.length;
+        const kamera = document.getElementById("kamera");
+        if (kamera.srcObject) {
+          kamera.srcObject.getTracks().forEach(function (t) { t.stop(); });
+        }
+        kamera.srcObject = await navigator.mediaDevices.getUserMedia(
+          { video: { deviceId: { exact: kameralar[kameraNo].deviceId }, width: { ideal: 1280 } } });
+      } catch (hata) {
+        document.getElementById("durum").textContent = "Bu kamera açılamadı: " + hata.name;
       }
-      kamera.srcObject = await navigator.mediaDevices.getUserMedia(
-        { video: { deviceId: { exact: kameralar[kameraNo].deviceId }, width: { ideal: 1280 } } });
     }
 
     async function tara() {
       const kamera = document.getElementById("kamera");
-      if (mesgul || kamera.readyState < 2) return;
+      if (mesgul || !okuyor || kamera.readyState < 2) return;
       mesgul = true;
       try {
         const kodlar = await okuyucu.detect(kamera);
@@ -73,7 +96,7 @@
           const numara = parseInt(kod.rawValue);
           const emin = kod.rawValue.endsWith("E");
           const harf = yukaridakiHarf(kod.cornerPoints);
-          if (numara > 0) {
+          if (okuyor && numara > 0) {
             cevaplar[numara] = { harf: harf, emin: emin };
           }
         }
@@ -105,18 +128,27 @@
       const dogruHarf = SORULAR[soruNo()].dogru;
       const sayi = { yesil: 0, sari: 0, gri: 0, kirmizi: 0 };
       let liste = "";
-      const numaralar = Object.keys(cevaplar).map(Number).sort(function (a, b) { return a - b; });
-      for (const n of numaralar) {
+      let okunan = 0;
+      const eksik = [];
+      const enBuyuk = Math.max(OGRENCI_SAYISI, ...Object.keys(cevaplar).map(Number));
+      for (let n = 1; n <= enBuyuk; n++) {
         const c = cevaplar[n];
+        if (!c) {
+          eksik.push(n);
+          liste = liste + "<div class='ogrenci okunmadi'>Öğrenci " + n + ": okunmadı</div>";
+          continue;
+        }
         const r = renk(c, dogruHarf);
         sayi[r] = sayi[r] + 1;
+        okunan = okunan + 1;
         liste = liste + "<div class='ogrenci " + r + "'>Öğrenci " + n + ": " + c.harf + (c.emin ? " · emin" : " · emin değil") + "</div>";
       }
-      document.getElementById("durum").textContent = numaralar.length + " kart okundu — yeşil " + sayi.yesil +
-        " · sarı " + sayi.sari + " · gri " + sayi.gri + " · kırmızı " + sayi.kirmizi + " (doğru cevap: " + dogruHarf + ")";
+      document.getElementById("durum").textContent = okunan + " kart okundu — yeşil " + sayi.yesil +
+        " · sarı " + sayi.sari + " · gri " + sayi.gri + " · kırmızı " + sayi.kirmizi + " (doğru cevap: " + dogruHarf + ")" +
+        (eksik.length > 0 ? " — Eksik: " + eksik.join(", ") : " — Hepsi tamam");
       document.getElementById("liste").innerHTML = liste;
       tumSonuclar[soruNo()] = cevaplar;
-      localStorage.setItem("eminMisin", JSON.stringify(tumSonuclar));
+      localStorage.setItem(defterAdi(), JSON.stringify(tumSonuclar));
     }
 
     function soruNo() {
@@ -124,30 +156,58 @@
     }
 
     function soruDegisti() {
+      okumayiDurdur();
       cevaplar = tumSonuclar[soruNo()] || {};
       goster();
     }
 
+    function defterAdi() {
+      const sinif = document.getElementById("sinifSec").value;
+      const test = document.getElementById("testSec").value;
+      return "eminMisin-" + sinif + "-" + test;
+    }
+
+    function defteriAc() {
+      tumSonuclar = JSON.parse(localStorage.getItem(defterAdi()) || "{}");
+      soruDegisti();
+    }
+
+    function okumayaBasla() {
+      if (document.getElementById("sinifSec").value === "") {
+        document.getElementById("durum").textContent = "Önce sınıfı seç!";
+        return;
+      }
+      okuyor = true;
+    }
+
+    function okumayiDurdur() {
+      okuyor = false;
+    }
+
     function sifirla() {
+      if (!confirm("Bu sorunun cevapları silinecek. Emin misin?")) return;
+      kaydet();
       cevaplar = {};
       goster();
     }
 
     function kaydet() {
-      const durumAdi = { yesil: "dogru-emin", sari: "dogru-emin degil", gri: "yanlis-emin degil", kirmizi: "yanlis-emin" };
-      let csv = "soru;ogrenci;cevap;emin;dogru_cevap;durum\n";
+      const sinif = document.getElementById("sinifSec").value;
+      const test = document.getElementById("testSec").value;
+      const durumAdi ={ yesil: "dogru-emin", sari: "dogru-emin degil", gri: "yanlis-emin degil", kirmizi: "yanlis-emin" };
+      let csv = "sinif;test;soru;ogrenci;cevap;emin;dogru_cevap;durum\n";
       for (const s in tumSonuclar) {
         const dogruHarf = SORULAR[s].dogru;
         for (const n in tumSonuclar[s]) {
           const c = tumSonuclar[s][n];
-          csv = csv + (Number(s) + 1) + ";" + n + ";" + c.harf + ";" + (c.emin ? "evet" : "hayir") + ";" +
+          csv = csv + sinif + ";" + test + ";" + (Number(s) + 1) + ";" + n + ";" + c.harf + ";" + (c.emin ? "evet" : "hayir") + ";" +
             dogruHarf + ";" + durumAdi[renk(c, dogruHarf)] + "\n";
         }
       }
       const dosya = new Blob(["\ufeff" + csv], { type: "text/csv" });
       const baglanti = document.createElement("a");
       baglanti.href = URL.createObjectURL(dosya);
-      baglanti.download = "emin_misin_sonuclar.csv";
+      baglanti.download = "emin_misin_" + sinif + "_" + test + ".csv";
       baglanti.click();
     }
   </script>
