@@ -26,7 +26,7 @@
     <option>Deneme</option>
     <option>Ön test</option>
     <option>Son test</option>
-    <option>Kart uygulaması</option>
+    <option>Diğer</option>
   </select>
   <select id="soruSec" onchange="soruDegisti()"></select>
   <button onclick="kamerayiAc()">Kamerayı aç</button>
@@ -52,7 +52,7 @@
       document.getElementById("soruSec").innerHTML += "<option value='" + i + "'>Soru " + (i + 1) + "</option>";
     }
     defteriAc();
-    window.addEventListener("pageshow",defteriAc);
+    window.addEventListener("pageshow", defteriAc);
     let kameraNo = 0;
 
     async function kamerayiAc() {
